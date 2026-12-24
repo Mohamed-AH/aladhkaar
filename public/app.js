@@ -240,7 +240,36 @@
     return out;
   }
   function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {} }
-  function set(patch) { Object.assign(state, patch); save(); render(); }
+  function set(patch) { Object.assign(state, patch); save(); render(); Object.keys(patch).forEach(noteEdit); }
+
+  /* ---------- Visitor analytics (track.js): which features are used, nothing personal ---------- */
+  const track = (n, p) => { try { window.Track && window.Track(n, p); } catch (_) {} };
+  const touched = new Set();
+  // Each control is counted once per visit, the first time it's changed.
+  function noteEdit(k) { if (!touched.has(k)) { touched.add(k); track("edit", { k }); } }
+  const openedAt = Date.now();
+  function cardInfo(f) {
+    const shown = state.order.filter(id => !state.off.includes(id)).filter(id => {
+      const a = byId(id); return a && (!a.times || state.mode === "both" || a.times === state.mode);
+    });
+    const def = defaults().order.filter(id => state.order.includes(id));
+    const moved = state.order.filter(id => def.includes(id)).some((id, i) => id !== def[i]);
+    const feat = [];
+    if (state.pattern && state.pattern !== "none") feat.push("pattern");
+    if (state.border && state.border !== "none") feat.push("border");
+    if (state.figure && state.figure !== "none") feat.push("figure");
+    if (state.accent || state.bg) feat.push("colors");
+    if (state.title) feat.push("title");
+    if (moved) feat.push("reorder");
+    if (state.off.length) feat.push("removed");
+    if (state.footer && state.footer !== "none") feat.push("footer");
+    for (const k of ["translation", "counts", "numbers", "sources", "credit", "multicolor", "fullQuran", "colRule"]) if (state[k]) feat.push(k);
+    return {
+      f, size: state.pageSize, d: state.theme, cols: state.cols, ts: state.textSize, mode: state.mode,
+      pages: document.querySelectorAll("#pages .card").length, n: shown.length, off: state.off.slice(0, 40),
+      top: moved ? shown.slice(0, 3) : undefined, feat, secs: Math.round((Date.now() - openedAt) / 1000)
+    };
+  }
 
   const byId = id => DATA.adhkar.find(a => a.id === id);
   const t = k => { const v = (I18N[state.lang] || I18N.en)[k]; return v !== undefined ? v : I18N.en[k]; };
@@ -302,7 +331,7 @@
       b.type = "button"; b.className = "tpl tpl-cont"; b.setAttribute("role", "listitem");
       b.style.cssText = `--c-bg:${th.bg};--c-ac:${th.accent};--c-ink:${th.ink || "inherit"};--c-ink2:${th.ink2 || "inherit"}`;
       b.innerHTML = `<span class="tpl-face"><span class="tpl-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><strong>${esc(t("continueCard"))}</strong><small>${esc(t("continueSub"))}</small></span><span class="tpl-name">${esc(t("continueCard"))}</span>`;
-      b.addEventListener("click", () => showStep("edit"));
+      b.addEventListener("click", () => { track("design", { d: "continue" }); showStep("edit"); });
       grid.append(b);
     }
     D.DESIGNS.forEach(d => {
@@ -311,6 +340,7 @@
       b.innerHTML = `<span class="tpl-face"><img src="templates/${d.id}.webp?v=20" width="480" height="679" alt="" decoding="async" loading="lazy"></span><span class="tpl-name">${esc(L(d.name))}</span>`;
       b.addEventListener("click", () => {
         hasSaved = true;
+        track("design", { d: d.id });
         Object.assign(state, designPatch(d)); save();
         renderControls(); renderList();
         cardDirty = true; showStep("edit");
@@ -1102,11 +1132,11 @@
       setMode(full, true);
       if (full) requestAnimationFrame(() => $("#btnMore").scrollIntoView({ behavior: "smooth", block: "start" }));
     });
-    $("#langSelect").addEventListener("change", e => { state.lang = e.target.value; try { localStorage.setItem("aladhkaar:lang", state.lang); } catch (_) {} save(); applyLang(); render(); });
+    $("#langSelect").addEventListener("change", e => { state.lang = e.target.value; track("lang", { to: state.lang }); try { localStorage.setItem("aladhkaar:lang", state.lang); } catch (_) {} save(); applyLang(); render(); });
     $("#titleInput").addEventListener("input", e => {
       const v = e.target.value;
       state.title = v.trim() === "" || v === autoTitle()[titleLang()] ? null : v;
-      save();
+      save(); noteEdit("title");
       clearTimeout(titleTimer); titleTimer = setTimeout(renderCard, 150);
     });
     $("#modeGroup").addEventListener("click", e => { const b = e.target.closest("button"); if (b) set({ mode: b.dataset.mode }); });
@@ -1128,14 +1158,14 @@
     $("#placeGroup").addEventListener("click", e => { const b = e.target.closest("button"); if (b) set({ place: b.dataset.place }); });
     $("#poseGroup").addEventListener("click", e => { const b = e.target.closest("button"); if (b) set({ pose: b.dataset.pose }); });
     $("#figStyleGroup").addEventListener("click", e => { const b = e.target.closest("button"); if (b) set({ figStyle: b.dataset.style }); });
-    $("#patternStrength").addEventListener("input", e => { state.strength = Number(e.target.value); save(); document.querySelectorAll(".card").forEach(c => c.style.setProperty("--pat-op", state.strength / 100)); });
-    $("#figSize").addEventListener("input", e => { state.figSize = Number(e.target.value); save(); renderCard(); });
+    $("#patternStrength").addEventListener("input", e => { state.strength = Number(e.target.value); save(); noteEdit("strength"); document.querySelectorAll(".card").forEach(c => c.style.setProperty("--pat-op", state.strength / 100)); });
+    $("#figSize").addEventListener("input", e => { state.figSize = Number(e.target.value); save(); noteEdit("figSize"); renderCard(); });
     $("#colsGroup").addEventListener("click", e => { const b = e.target.closest("button"); if (b && !b.disabled) set({ cols: b.dataset.cols }); });
     $("#optColRule").addEventListener("change", e => set({ colRule: e.target.checked }));
     $("#borderColor").addEventListener("input", e => set({ borderColor: e.target.value }));
     $("#btnBorderAccent").addEventListener("click", () => set({ borderColor: null }));
     $("#borderWeightGroup").addEventListener("click", e => { const b = e.target.closest("button"); if (b) set({ borderWeight: b.dataset.weight }); });
-    $("#borderGap").addEventListener("input", e => { state.borderGap = Number(e.target.value); save(); renderCard(); });
+    $("#borderGap").addEventListener("input", e => { state.borderGap = Number(e.target.value); save(); noteEdit("borderGap"); renderCard(); });
     $("#btnAll").addEventListener("click", () => set({ off: [] }));
     $("#btnNone").addEventListener("click", () => set({ off: [...state.order] }));
     $("#btnReset").addEventListener("click", () => set({ order: DATA.adhkar.map(a => a.id) }));
@@ -1162,14 +1192,16 @@
         name: `adhkar-${state.pageSize}`, social: SOCIAL.includes(state.pageSize),
         onProgress: (i, n) => { $("#exportStatus").textContent = t("exWorking")(i, n); }
       };
-      if (kind === "print") { dlg.close(); Exporter.print(opts); return; }
+      if (kind === "print") { track("export", cardInfo("print")); dlg.close(); Exporter.print(opts); return; }
       busy = true; dlg.classList.add("busy");
       try {
         await document.fonts.ready;
         await Exporter[kind](opts);
         $("#exportStatus").textContent = t("exDone");
+        track("export", cardInfo(kind));
       } catch (err) {
         console.error(err);
+        track("export_fail", { f: kind, err: String((err && err.message) || err) });
         $("#exportStatus").textContent = t("exFail");
       } finally { busy = false; dlg.classList.remove("busy"); }
     }));
@@ -1186,7 +1218,7 @@
       handle: ".grip", animation: 160, ghostClass: "sortable-ghost", chosenClass: "sortable-chosen",
       onEnd: () => {
         state.order = [...document.querySelectorAll("#dhikrList .dhikr-row")].map(li => Number(li.dataset.id));
-        save(); renderControls(); renderCard();
+        save(); renderControls(); renderCard(); noteEdit("order");
       }
     })).catch(() => {});
   }
@@ -1319,6 +1351,7 @@
         });
         const out = await res.json().catch(() => ({}));
         if (res.ok && out.ok) {
+          track("contact", { t: type });
           form.querySelector(".contact-body").hidden = true; $("#contactDone").hidden = false; status.textContent = "";
         } else {
           status.textContent = t(out.error === "captcha" ? "ctCaptcha" : out.error === "rate" ? "ctRate" : out.error === "empty" ? "ctEmpty" : "ctError");
@@ -1361,7 +1394,8 @@
     });
     $("#shareClose").addEventListener("click", () => dlg.close());
     $("#optShareDesign").addEventListener("change", refreshLinks);
-    $("#btnCopyShare").addEventListener("click", () => copyLink(shareLink(), $("#shareStatus"), t("linkCopiedShort"), $("#shareLinkOut")));
+    document.querySelectorAll("#socialRow a.social").forEach(a => a.addEventListener("click", () => track("link", { k: a.dataset.net })));
+    $("#btnCopyShare").addEventListener("click", () => track("link", { k: "copy" }) || copyLink(shareLink(), $("#shareStatus"), t("linkCopiedShort"), $("#shareLinkOut")));
     let busy = false;
     $("#btnShareImage").addEventListener("click", async () => {
       if (busy) return; busy = true; dlg.classList.add("busy");
@@ -1374,7 +1408,8 @@
         }, t("shareText"), await shareLink());
         if (res.ok) $("#shareStatus").textContent = res.aborted ? "" : t("shared");
         else { for (const f of res.files) Exporter.download(f, f.name); $("#shareStatus").textContent = t("savedInstead"); }
-      } catch (err) { console.error(err); $("#shareStatus").textContent = t("exFail"); }
+        if (!res.aborted) track("export", cardInfo(res.ok ? "share" : "png"));
+      } catch (err) { console.error(err); track("export_fail", { f: "share", err: String((err && err.message) || err) }); $("#shareStatus").textContent = t("exFail"); }
       finally { busy = false; dlg.classList.remove("busy"); }
     });
   }
@@ -1462,14 +1497,16 @@
       if (existing) { existing.card = cardState(); existing.saved = Date.now(); }
       else cards.push({ id: String(Date.now()), name, saved: Date.now(), card: cardState() });
       $("#cardsStatus").textContent = writeCards(cards) ? t(existing ? "updatedCard" : "savedCard")(name) : t("storageFull");
+      track("cards", { k: "save" });
       renderCardList();
     });
-    $("#btnShareLink").addEventListener("click", () => copyLink(cardLink(), $("#cardsStatus"), t("linkCopied"), $("#linkOut")));
+    $("#btnShareLink").addEventListener("click", () => track("cards", { k: "link" }) || copyLink(cardLink(), $("#cardsStatus"), t("linkCopied"), $("#linkOut")));
     $("#btnDownloadCard").addEventListener("click", () => {
       const name = $("#cardName").value.trim() || cardDisplayName(state);
       const blob = new Blob([JSON.stringify({ app: "adhkar-maker", version: 1, name, card: cardState() }, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
+      track("cards", { k: "file" });
       a.download = (name.replace(/[\\/:*?"<>|]+/g, "").trim() || "adhkar-card") + ".adhkar.json";
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
@@ -1484,7 +1521,7 @@
         const cards = readCards();
         cards.push({ id: String(Date.now()), name, saved: Date.now(), card: data.card });
         writeCards(cards);
-        applyCard(data.card); currentName = name; renderCardList();
+        applyCard(data.card); currentName = name; renderCardList(); track("cards", { k: "import" });
         $("#cardsStatus").textContent = t("imported")(name);
       } catch (_) { $("#cardsStatus").textContent = t("badFile"); }
     });
@@ -1520,8 +1557,8 @@
     // A first-time visitor will pick a design first, so the pictures of the designs come first.
     const fontsIn = direct || hasSaved ? Promise.race([loadCardFonts(), new Promise(ok => setTimeout(ok, 2500))]) : null;
     if (direct) {
-      if (location.hash === "#edit") history.replaceState(null, "", location.pathname + location.search);
-      else { const m = location.hash.match(/^#card=([\w-]+)/); try { applyCardState(dec(m[1])); toast(t("sharedOpened")); } catch (_) { toast(t("badLink")); } history.replaceState(null, "", location.pathname + location.search); }
+      if (location.hash === "#edit") { track("design", { d: "continue" }); history.replaceState(null, "", location.pathname + location.search); }
+      else { const m = location.hash.match(/^#card=([\w-]+)/); try { applyCardState(dec(m[1])); toast(t("sharedOpened")); track("design", { d: "shared" }); } catch (_) { toast(t("badLink")); } history.replaceState(null, "", location.pathname + location.search); }
       await fontsIn;
       showStep("edit");
     }

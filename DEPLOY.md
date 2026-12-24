@@ -150,6 +150,23 @@ Shortcut: run this once and from then on just type `deploy-adhkar`:
 echo "alias deploy-adhkar='bash /d/aladhkaar/deploy.sh'" >> ~/.bashrc && source ~/.bashrc
 ```
 
+## Visitor stats (aladhkaar.com/stats)
+
+A private page that shows what visitors do: how many come, where they drop off, which designs and sizes they
+save, which adhkar they switch off, and what fails. Open **aladhkaar.com/stats** and paste the same admin token
+as the inbox (if the inbox is open in the same tab, you're already signed in).
+
+- Nothing to set up: the `events` table is created on first use (it's also in `schema.sql`), and it reuses
+  `ADMIN_TOKEN` and `IP_SALT`.
+- `public/track.js` sends small batches of events to `functions/api/track.js`. `functions/api/stats.js` adds them up.
+- Privacy: no cookies and no IP addresses. A visitor is a hash of `IP_SALT` + date + IP + browser, so the same
+  person can't be followed from one day to the next. Browsers with Do Not Track or Global Privacy Control, and
+  bots, are not counted. Events are deleted after 13 months.
+- Free plan: D1 allows 100,000 row writes a day. A visit writes about 3 to 6 events, so this is fine up to roughly
+  10,000 visitors a day.
+- To track a new action, call `Track("name", { ... })` in the page and add the name and its details to `PROPS`
+  in `functions/api/track.js` (anything not listed there is dropped).
+
 ## Security headers
 
 `public/_headers` sets a Content-Security-Policy. It allows the two small inline scripts (in `index.html` and `inbox.html`) by their sha256 hash. If you change either script, update its hash in `_headers`, or the browser will block it.

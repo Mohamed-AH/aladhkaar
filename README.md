@@ -38,6 +38,7 @@ The interface is available in 8 languages: English, Arabic, Urdu, Bahasa Indones
 ### Other
 - Landing page (`index.html`) with the ready-made cards, rotating quotes and a link to the maker (`make.html`).
 - Contact form ("Suggest a dhikr to add") with Turnstile spam protection, saved to a database and emailed via Resend, plus a private inbox page (`inbox.html`).
+- Private visitor stats page (`stats.html`): visitors, the path from visit to saved card, popular designs, sizes and features, adhkar people switch off, sources, countries, languages and failures, with plain-language suggestions. Cookieless and without personal data (`track.js`, `functions/api/track.js`, `functions/api/stats.js`).
 - Installable PWA that works offline (service worker in `public/sw.js`).
 - Content-Security-Policy and other security headers in `public/_headers`, and rate limits on share links and inbox sign-in.
 
@@ -51,6 +52,8 @@ public/                  the static site
   data/adhkar.json       the adhkar, translations, counts and sources
   data/quotes.json       quotes shown on the landing page
   inbox.html             private inbox for contact messages
+  stats.html, stats.js   private visitor stats
+  track.js               counts visits and feature use, without cookies
   404.html               shown for any address that doesn't exist
   robots.txt  sitemap.xml  llms.txt   for search engines and AI assistants
   llms-full.txt          all adhkar as plain text for AI assistants (generated, don't edit)
@@ -58,6 +61,8 @@ public/                  the static site
 scripts/build-llms.mjs   builds public/llms-full.txt from adhkar.json
 functions/               Cloudflare Pages Functions
   api/contact.js         receives contact form messages, saves them, emails you
+  api/track.js           records visitor events for the stats page
+  api/stats.js           adds up the events for the stats page (needs your admin token)
   api/messages.js        feeds the inbox (needs the admin token)
   api/share.js           makes short share links
   c/[id].js              opens a short link
