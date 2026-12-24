@@ -25,3 +25,18 @@ CREATE TABLE IF NOT EXISTS shares (
 -- Rate limits and inbox lockouts (the site also creates this table on first use).
 CREATE TABLE IF NOT EXISTS hits (bucket TEXT NOT NULL, visitor TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_hits ON hits (bucket, visitor, at);
+
+-- Visitor analytics for the private stats page (the site also creates this table on first use).
+-- No cookies or personal data: visitor is a hash of salt + day + IP + browser, so it changes every day.
+CREATE TABLE IF NOT EXISTS events (
+  day     TEXT    NOT NULL,              -- YYYY-MM-DD (UTC)
+  at      INTEGER NOT NULL,              -- milliseconds since 1970
+  name    TEXT    NOT NULL,              -- view | design | edit | export | export_fail | ready | link | cards | lang | contact | error
+  page    TEXT,                          -- landing | maker | other
+  lang    TEXT,                          -- interface language
+  country TEXT,                          -- from Cloudflare
+  device  TEXT,                          -- phone | tablet | computer
+  visitor TEXT    NOT NULL,              -- daily hash, can't be traced back
+  props   TEXT                           -- small JSON with the event's details
+);
+CREATE INDEX IF NOT EXISTS idx_events_day ON events (day, name);

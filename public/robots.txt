@@ -21,6 +21,8 @@ Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 Disallow: /inbox
 Disallow: /inbox.html
+Disallow: /stats
+Disallow: /stats.html
 Disallow: /api/
 Disallow: /c/
 
@@ -30,6 +32,8 @@ Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 Disallow: /inbox
 Disallow: /inbox.html
+Disallow: /stats
+Disallow: /stats.html
 Disallow: /api/
 Disallow: /c/
 

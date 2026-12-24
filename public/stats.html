@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Stats · Aladhkaar</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root { --bg:#f6f4ef; --surface:#fff; --ink:#1d2321; --ink-2:#56605c; --ink-3:#8a928e; --line:#e3dfd6; --grid:#eeebe4;
+  --accent:#1f6b55; --soft:#e3efe9; --bar:#1f6b55; --bar-2:#b9d6ca; --s1:#257de0; --s2:#f47230; --up:#1f7a3a; --down:#b23a3a; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg:#16171a; --surface:#1f2124; --ink:#ecebe7; --ink-2:#b4b6b2; --ink-3:#80847f; --line:#30333a; --grid:#2a2d33;
+  --accent:#6cc3a3; --soft:#213a31; --bar:#5bb594; --bar-2:#2f5a4b; --s1:#338ced; --s2:#e76624; --up:#6cc38a; --down:#ec7a7a; color-scheme: dark; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 "IBM Plex Sans Arabic", system-ui, sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 60px; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 4px; }
+.sub { color: var(--ink-3); font-size: 12.5px; margin: 0 0 12px; }
+button, input { font: inherit; }
+.top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+.spacer { flex: 1; }
+.tab, .btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 5px 13px; cursor: pointer; }
+.tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.login { display: flex; gap: 8px; max-width: 420px; }
+.login input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.note { color: var(--ink-3); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.kpi .label { color: var(--ink-2); font-size: 12.5px; }
+.kpi .value { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.kpi .delta { font-size: 12px; color: var(--ink-3); }
+.kpi .delta.up { color: var(--up); } .kpi .delta.down { color: var(--down); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+.panel.wide { grid-column: 1 / -1; }
+.insights { margin: 0; padding: 0 0 0 18px; }
+.insights li { margin: 4px 0; }
+.insights li::marker { color: var(--accent); }
+.bars { display: grid; grid-template-columns: minmax(80px, max-content) 1fr auto; gap: 5px 10px; align-items: center; font-size: 13px; }
+.bars .k { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.bars .k[lang="ar"] { font-family: "Amiri", serif; font-size: 15px; direction: rtl; text-align: left; }
+.bars .track { position: relative; height: 12px; }
+.bars .fill { position: absolute; inset: 0 auto 0 0; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; }
+.bars .fill.b { background: var(--bar-2); }
+.bars .row:hover .fill { filter: brightness(1.1); }
+.bars .n { font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; white-space: nowrap; }
+.bars .n small { color: var(--ink-3); margin-left: 4px; }
+.bars .row { display: contents; }
+.empty { color: var(--ink-3); font-size: 13px; }
+.legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--ink-2); margin: 0 0 6px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .axis { fill: var(--ink-3); font-size: 11px; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .base { stroke: var(--line); stroke-width: 1; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px;
+  font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,.12); white-space: nowrap; transform: translate(-50%, -100%); }
+.tip b { font-weight: 600; }
+.tip i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+details { margin-top: 8px; font-size: 13px; }
+details summary { cursor: pointer; color: var(--ink-3); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--ink-3); font-weight: 500; }
+td.r, th.r { text-align: right; }
+.funnel .k { max-width: none; }
+.drop { color: var(--ink-3); font-size: 12px; }
+.foot { color: var(--ink-3); font-size: 12px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1>Visitor stats</h1>
+    <span class="spacer"></span>
+    <div id="periods" hidden>
+      <button class="tab" data-days="7">7 days</button>
+      <button class="tab" data-days="30" aria-pressed="true">30 days</button>
+      <button class="tab" data-days="90">90 days</button>
+      <button class="tab" data-days="365">12 months</button>
+    </div>
+    <button class="btn" id="logout" hidden>Sign out</button>
+  </div>
+  <form class="login" id="login" hidden>
+    <input type="password" id="token" placeholder="Admin token" autocomplete="current-password">
+    <button class="btn" type="submit">Open</button>
+  </form>
+  <p class="note" id="note"></p>
+  <div id="app" hidden></div>
+</main>
+<script src="design.js?v=22"></script>
+<script src="stats.js?v=1"></script>
+</body>
+</html>
